@@ -3,6 +3,7 @@ import { getLogiwaCredentials, getTenantLogiwaConfig, getShipmentOrderWithShipme
 import { syncSftpInbound, syncSftpConfirmations } from './sftp';
 import { pushAfterShipTrackings } from './aftership';
 import { syncOrderMirror } from './order-mirror';
+import { recoverStuckOrders } from './order-recover';
 import { aggregateProductivity } from './productivity-agg';
 
 // Heartbeat wrapper: records each cron's last run + outcome in cron_runs so the
@@ -54,6 +55,10 @@ export async function handleScheduled(
 
     case '0 * * * *':
       await recordRun(env, 'inventory-refresh', () => refreshInventoryCache(env));
+      // Self-heal: reconcile orders stuck at 'received' (create request died
+      // mid-flight) against Logiwa by code; recovered rows re-enter the normal
+      // tracking-sync flow. Separate heartbeat; isolated failure.
+      await recordRun(env, 'order-recover', () => recoverStuckOrders(env));
       break;
 
     case '*/2 * * * *':
