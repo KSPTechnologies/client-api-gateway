@@ -21,7 +21,9 @@ export interface SpeedeeConfig {
   confirmationMap: Record<string, string>;
   /** charge ids counted as shippingCost; everything else is otherCost. */
   shippingChargeIds: string[];
-  /** 'dollars' = quantity is declared $ value; 'per100' = $100 units. */
+  /** DEPRECATED — SpeeDee cert feedback 2026-12-17: declared value is a per-item
+   *  userField (userFieldId DECLAREDVALUE, value = dollar string), never an
+   *  extraFee quantity. Field kept so stored KV configs still merge cleanly. */
   declaredValueUnits: 'dollars' | 'per100';
   trackingUrlTemplate: string;          // {tracking} substituted
   referenceMaxLength: number;
@@ -65,7 +67,7 @@ export const DEFAULT_SPEEDEE_CONFIG: SpeedeeConfig = {
     'NONE': '',
   },
   shippingChargeIds: ['DELIVERY', 'ITEMPRICE', 'SHIPMENTWEIGHT'],
-  declaredValueUnits: 'dollars',        // CONFIRM with SpeeDee
+  declaredValueUnits: 'dollars',        // DEPRECATED — see interface note
   trackingUrlTemplate: 'https://speedeedelivery.com/track-a-shipment/?barcodes={tracking}',
   referenceMaxLength: 30,               // CONFIRM actual limit
   eodMode: 'portal',
@@ -195,6 +197,11 @@ export function buildSpeedeeBody(req: any, cfg: SpeedeeConfig, webhookUrl: strin
   let strongestConf = '';
   const confRank: Record<string, number> = { '': 0, 'AODINDIRECT': 1, 'AOD': 2, 'AODSIGNATURE': 3 };
 
+  // Declared value (SpeeDee cert feedback 2026-12-17): per-item userField, value
+  // as a dollar string — NOT an extraFee. Logiwa supplies one order-level value,
+  // so it rides on the first item.
+  const insVal = Number(req?.insuranceOptions?.Value ?? req?.insuranceOptions?.value ?? 0);
+
   const items = pkgs.map((p: any, i: number) => {
     const wLb = toPounds(Number(p?.weight?.Value ?? p?.weight?.value ?? 0), p?.weight?.Units ?? p?.weight?.units);
     orderWeightLb += wLb;
@@ -228,7 +235,10 @@ export function buildSpeedeeBody(req: any, cfg: SpeedeeConfig, webhookUrl: strin
       description,
       barcodeTemplate: null,
     };
-    if (hazmat) item.userFields = [{ userFieldId: 'HAZMAT', value: 'TRUE' }];
+    const userFields: Array<Record<string, string>> = [];
+    if (hazmat) userFields.push({ userFieldId: 'HAZMAT', value: 'TRUE' });
+    if (i === 0 && insVal > 0) userFields.push({ userFieldId: 'DECLAREDVALUE', value: insVal.toFixed(2) });
+    if (userFields.length) item.userFields = userFields;
     return item;
   });
 
@@ -246,11 +256,6 @@ export function buildSpeedeeBody(req: any, cfg: SpeedeeConfig, webhookUrl: strin
   const extraFees: Array<Record<string, unknown>> = [];
   if (strongestConf) extraFees.push({ extraFeeId: strongestConf, quantity: 1 });
   if (anyHazmat) extraFees.push({ extraFeeId: 'HAZMAT', quantity: 1 });
-  const insVal = Number(req?.insuranceOptions?.Value ?? req?.insuranceOptions?.value ?? 0);
-  if (insVal > 0) {
-    const qty = cfg.declaredValueUnits === 'per100' ? Math.ceil(insVal / 100) : Math.round(insVal);
-    extraFees.push({ extraFeeId: 'DECLAREDVALUE', quantity: qty });
-  }
   if (req?.advancedOptions?.saturdayDelivery) warnings.push('Saturday delivery is not supported by SpeeDee — ignored');
 
   // References — NEVER send referenceNumber2 (SpeeDee internal)

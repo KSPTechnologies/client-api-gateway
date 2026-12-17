@@ -64,8 +64,10 @@ live without a deploy.
 - **Dates:** `plannedPickUpDate` → `expectedShipmentDate` → now ⇒ `readyAt` (ISO).
 - **Rate buckets:** shippingCost = DELIVERY+ITEMPRICE+SHIPMENTWEIGHT charges;
   otherCost = everything else; configurable.
-- **DECLAREDVALUE:** `insuranceOptions.Value > 0` ⇒ fee with quantity = dollar value
-  (config `declaredValueUnits: 'dollars' | 'per100'` — confirm with SpeeDee).
+- **DECLAREDVALUE** (per SpeeDee cert feedback 2026-12-17): `insuranceOptions.Value > 0`
+  ⇒ `userFields [{userFieldId:"DECLAREDVALUE", value:"<dollars, 2dp>"}]` on the FIRST
+  item — never an `extraFees` entry (that path rated $0). Config `declaredValueUnits`
+  is deprecated/ignored.
 - **US only:** non-US ship-to/from rejected per item with a clear message.
 - **Validation:** any non-empty `validationErrors` (HTTP 200 included) = item failure;
   on create, a part-created order is cancelled.
@@ -123,7 +125,10 @@ Postman Documenter page, NOT the API host):
    onboarding (likely a separate dsapp.io tenant).
 2. **Logiwa token request format** — endpoint accepts HTTP Basic, form-urlencoded,
    and JSON; logs `shape=` on each call. Watch the first real Logiwa call and prune.
-3. **DECLAREDVALUE quantity semantics** (dollars vs $100 units) — config switch.
+3. ~~DECLAREDVALUE quantity semantics~~ **RESOLVED 2026-12-17 (SpeeDee cert
+   feedback):** declared value is a per-item `userFields` entry
+   (`userFieldId: "DECLAREDVALUE"`, `value: "500.00"` dollar string), not an
+   extraFee. Mapping updated; `declaredValueUnits` config deprecated.
 4. **Logiwa confirmation enum values** — config map; verify against real payloads.
 5. **Return labels** — default: normal order with Logiwa's already-reversed
    addresses. `useReturnEndpoint: true` switches to `POST /orders/return` when the
