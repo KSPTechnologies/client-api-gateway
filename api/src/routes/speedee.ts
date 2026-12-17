@@ -667,7 +667,9 @@ async function handleEod(env: Env, cfg: SpeedeeConfig, body: any): Promise<Respo
 // free plan; no dependencies. One or more pages of fixed-width rows.
 function buildManifestPdf(closeDate: string, orderCount: number, pkgCount: number, rows: string[][]): string {
   const header = [
-    `KSP Fulfillment — SpeeDee Manifest Summary Sheet`,
+    // ASCII only below: btoa throws on any char > 0xFF (and Courier/Type1 in the
+    // PDF text stream is byte-encoded), so no em dashes or smart quotes here.
+    `KSP Fulfillment - SpeeDee Manifest Summary Sheet`,
     `Ship date: ${closeDate}    Orders: ${orderCount}    Packages: ${pkgCount}`,
     ``,
     `${'SpeeDee ID'.padEnd(12)}${'Tracking'.padEnd(24)}${'Reference'.padEnd(20)}Accessorials`,
