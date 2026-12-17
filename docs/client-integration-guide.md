@@ -60,6 +60,7 @@ If you exceed the limit, you'll receive a `429 Too Many Requests` response with 
 | GET | `/v1/returns` | List return orders (paginated, filterable) |
 | GET | `/v1/health` | Health check (no auth required) |
 | GET | `/v1/openapi.json` | OpenAPI 3.0 spec for this API (no auth required) |
+| GET | `/v1/docs` | Interactive API docs (Swagger UI, no auth required) |
 
 ---
 

@@ -11,6 +11,35 @@
  *   - docs/client-integration-guide.md "Available Endpoints"
  */
 
+/** Interactive docs page served at GET /v1/docs — renders /v1/openapi.json
+ *  with Swagger UI (pinned major version from jsDelivr; no build step). */
+export const SWAGGER_UI_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KSP 3PL Client API — Docs</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+  <style>
+    body { margin: 0; }
+    .topbar { display: none; } /* Swagger's default header adds nothing here */
+  </style>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    window.ui = SwaggerUIBundle({
+      url: '/v1/openapi.json',
+      dom_id: '#swagger-ui',
+      deepLinking: true,
+      persistAuthorization: true,
+      tryItOutEnabled: true,
+    });
+  </script>
+</body>
+</html>`;
+
 const err = (description: string) => ({
   description,
   content: {

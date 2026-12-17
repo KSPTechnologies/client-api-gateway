@@ -43,6 +43,12 @@ export async function handleRequest(
     return withCors(Response.json(OPENAPI_SPEC));
   }
 
+  // Interactive Swagger UI over the spec above — public
+  if (path === '/v1/docs' || path === '/v1/docs/') {
+    const { SWAGGER_UI_HTML } = await import('../openapi');
+    return new Response(SWAGGER_UI_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  }
+
   // SpeeDee custom-carrier adapter — Logiwa calls these with its own
   // key/secret -> bearer token system (NOT tenant X-API-Key auth), so it
   // branches before the tenant auth gate, like the Zoho webhook.
