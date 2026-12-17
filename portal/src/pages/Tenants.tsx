@@ -44,6 +44,8 @@ const ENDPOINT_OPTIONS = [
   { type: 'list_po', label: 'List Purchase Orders', method: 'GET', path: '/v1/purchase-orders' },
   { type: 'get_po', label: 'Get PO Details', method: 'GET', path: '/v1/purchase-orders/:id' },
   { type: 'po_receipts', label: 'Get PO Receipts', method: 'GET', path: '/v1/purchase-orders/:id/receipts' },
+  { type: 'create_return', label: 'Create Return Order (RMA)', method: 'POST', path: '/v1/returns' },
+  { type: 'list_returns', label: 'List Return Orders', method: 'GET', path: '/v1/returns' },
 ];
 
 interface CreateForm {

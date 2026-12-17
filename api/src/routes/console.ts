@@ -5,6 +5,7 @@ import { handleTracking } from './tracking';
 import { handleInventory } from './inventory';
 import { handlePurchaseOrders } from './purchase-orders';
 import { handleProducts } from './products';
+import { handleReturns } from './returns';
 import { resolveEndpointType, isEndpointEnabled } from '../lib/endpoints';
 
 /**
@@ -101,6 +102,8 @@ export async function handleConsole(request: Request, env: Env): Promise<Respons
         response = await handlePurchaseOrders(internal, env, tenant, path);
       } else if (path.startsWith('/v1/products')) {
         response = await handleProducts(internal, env, tenant, path);
+      } else if (path.startsWith('/v1/returns')) {
+        response = await handleReturns(internal, env, tenant, path);
       } else {
         response = Response.json({ error: 'unknown /v1 path' }, { status: 404 });
       }

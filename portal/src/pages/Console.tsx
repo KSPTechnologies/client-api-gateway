@@ -52,6 +52,15 @@ const TEMPLATES: CallTemplate[] = [
     },
   },
   { label: 'PO receipts', method: 'GET', path: '/v1/purchase-orders/{id}/receipts' },
+  { label: 'List return orders', method: 'GET', path: '/v1/returns', query: 'page=1&size=10' },
+  {
+    label: 'Create return order (RMA)', method: 'POST', path: '/v1/returns', writes: 'return order',
+    body: {
+      shipmentOrderCode: 'ORDER-CODE-HERE',
+      rmaNumber: 'RMA-001',
+      returnOrderProductLineList: [{ productSKU: 'SKU-HERE', packType: 'Unit', requestedQuantity: 1, returnReason: 'Damaged' }],
+    },
+  },
 ];
 
 export default function Console() {

@@ -56,7 +56,10 @@ If you exceed the limit, you'll receive a `429 Too Many Requests` response with 
 | GET | `/v1/purchase-orders` | List purchase orders (paginated, filterable) |
 | GET | `/v1/purchase-orders/{id}` | Get purchase order details |
 | GET | `/v1/purchase-orders/{code}/receipts` | Get PO receiving history |
+| POST | `/v1/returns` | Create a return order (RMA) |
+| GET | `/v1/returns` | List return orders (paginated, filterable) |
 | GET | `/v1/health` | Health check (no auth required) |
+| GET | `/v1/openapi.json` | OpenAPI 3.0 spec for this API (no auth required) |
 
 ---
 
@@ -1069,6 +1072,7 @@ Submit an inbound purchase order (ASN) to notify the warehouse of incoming inven
 |-------|------|-------------|
 | `code` | string | **Required.** Your unique PO number |
 | `vendor` | string | **Required.** Vendor/supplier name (must match an existing vendor) |
+| `purchaseOrderTypeName` | string | PO type name as configured in the WMS (default: `Purchase Order`) |
 | `purchaseOrderDate` | string | PO date, ISO format (default: today) |
 | `actualReceivingDate` | string | Actual receiving date |
 | `plannedReceivingDate` | string | Expected receiving date |
@@ -1131,8 +1135,9 @@ Both vendor address objects share the same structure:
 |-------|-----|
 | `clientIdentifier` | Assigned by the gateway based on your API key |
 | `warehouseIdentifier` | Assigned by the gateway |
-| `purchaseOrderTypeName` | Handled by the gateway |
 | `currencyId` | Defaults to USD |
+
+(`purchaseOrderTypeName` is optional — if you don't send it, the gateway defaults it to `Purchase Order`.)
 
 ### Example Response
 
@@ -1233,6 +1238,124 @@ Retrieve line-level receiving status for a purchase order using the PO `code`. R
 ```
 
 Each `lineItems[]` entry summarizes one SKU on the PO; `receiptEvents[]` lists each physical receipt against it (newest first). Top-level totals roll up the whole PO.
+
+---
+
+## 14. Create a Return Order (RMA)
+
+```
+POST /v1/returns
+```
+
+Creates a return order (RMA) against an order that was previously shipped. The return must reference the original order by its code or identifier.
+
+### Example Payload
+
+```json
+{
+  "shipmentOrderCode": "ORDER-12345",
+  "rmaNumber": "RMA-2026-001",
+  "trackingNumber": "1Z999AA10123456784",
+  "scheduledReturnDate": "2026-12-22",
+  "returnOrderProductLineList": [
+    {
+      "productSKU": "SKU-001",
+      "packType": "Unit",
+      "requestedQuantity": 2,
+      "returnReason": "Damaged",
+      "returnNote": "Customer reported box crushed in transit"
+    }
+  ]
+}
+```
+
+### Required Fields
+
+| Field | Description |
+|-------|-------------|
+| `shipmentOrderCode` *or* `shipmentOrderIdentifier` | The original order the return is against |
+
+### Complete Field Reference — Return Order
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `shipmentOrderCode` | string | Original order code (your order number) |
+| `shipmentOrderIdentifier` | guid | Original order identifier (alternative to code) |
+| `rmaNumber` | string | Your RMA number |
+| `scheduledReturnDate` | string | Expected return arrival date, ISO format |
+| `carrier` | string | Return carrier name |
+| `trackingNumber` | string | Return tracking number |
+| `weight` / `width` / `height` / `length` | number | Return package dimensions |
+| `phoneNumber` | string | Contact phone |
+| `isSendEmail` | boolean | Send return notification email |
+| `autoGenerate` | boolean | Let the WMS auto-generate return lines from the original order |
+| `returnOrderProductLineList` | array | Line items being returned (see below) |
+| `customFieldTextBox1..3`, `customFieldDateTime1..3`, `customFieldToggle1..2`, `customFieldDropDown1..2` | mixed | Custom fields |
+
+### Return Line Item Fields (`returnOrderProductLineList[]`)
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `productSKU` | string | SKU being returned |
+| `packType` | string | Pack type (e.g. `Unit`) |
+| `requestedQuantity` | number | Quantity expected back |
+| `returnReason` | string | Return reason (must match a reason configured in the WMS) |
+| `returnNote` | string | Free-text note |
+| `lotBatchNumber` | string | Lot/batch (if applicable) |
+| `expiryDate` | string | Expiry date (if applicable) |
+
+### Fields You Do NOT Need to Send
+
+| Field | Why |
+|-------|-----|
+| `clientIdentifier` / `client` | Assigned by the gateway based on your API key |
+| `warehouseIdentifier` / `warehouse` | Assigned by the gateway |
+
+### Example Response
+
+```json
+{
+  "returnId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "logiwaIdentifier": "f18d8f61-fb5d-45ec-b2ef-21e57b9ed0c1",
+  "rmaNumber": "RMA-2026-001",
+  "shipmentOrderCode": "ORDER-12345",
+  "status": "sent",
+  "message": "Return order created in Logiwa"
+}
+```
+
+---
+
+## 15. List Return Orders
+
+```
+GET /v1/returns?page=1&size=50
+```
+
+### Query Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `page` | 1 | Page number (1-based) |
+| `size` | 50 | Results per page |
+
+### LQL Filtering
+
+Same filter syntax as the other list endpoints (`Field.operator=value`):
+
+| Filter key | Operators | Example |
+|------------|-----------|---------|
+| `rmaNumber` | `eq` | `rmaNumber.eq=RMA-2026-001` |
+| `ShipmentOrderCode` | `eq` | `ShipmentOrderCode.eq=ORDER-12345` |
+| `ReturnOrderIdentifier` | `eq`, `in` | |
+| `ShipmentOrderIdentifier` | `eq`, `in` | |
+| `ReturnOrderCreatedDate` | `bt` | `ReturnOrderCreatedDate.bt=2026-12-01,2026-12-31` |
+| `ScheduledReturnDate` | `bt` | |
+| `ReturnOrderStatus` | `eq`, `in` | |
+
+> Date fields support only `bt` (between). For "everything since a date", use an open-ended range with a far-future upper bound: `ReturnOrderCreatedDate.bt=2026-12-01,2030-01-01`.
+
+The response includes return status, requested vs. returned quantities, carrier/tracking, and per-line detail (`returnOrderProductLineList[]` with SKU, reason, quantities, and line status) for each return.
 
 ---
 

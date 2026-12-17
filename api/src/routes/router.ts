@@ -5,6 +5,7 @@ import { handleTracking } from './tracking';
 import { handleInventory } from './inventory';
 import { handlePurchaseOrders } from './purchase-orders';
 import { handleProducts } from './products';
+import { handleReturns } from './returns';
 import { handleCarrierLabels } from './carrier-labels';
 import { handleWebhooks } from './webhooks';
 import { handleZohoWebhook } from './zoho';
@@ -34,6 +35,12 @@ export async function handleRequest(
   // Health check — no auth required
   if (path === '/v1/health') {
     return withCors(Response.json({ status: 'ok', timestamp: new Date().toISOString() }));
+  }
+
+  // OpenAPI spec — public, like health (field-level docs live in the guide)
+  if (path === '/v1/openapi.json') {
+    const { OPENAPI_SPEC } = await import('../openapi');
+    return withCors(Response.json(OPENAPI_SPEC));
   }
 
   // SpeeDee custom-carrier adapter — Logiwa calls these with its own
@@ -107,6 +114,8 @@ export async function handleRequest(
       response = await handlePurchaseOrders(request, env, tenant, path);
     } else if (path.startsWith('/v1/products')) {
       response = await handleProducts(request, env, tenant, path);
+    } else if (path.startsWith('/v1/returns')) {
+      response = await handleReturns(request, env, tenant, path);
     } else if (path.startsWith('/v1/carrier-labels')) {
       response = await handleCarrierLabels(request, env, tenant, path);
     } else {
