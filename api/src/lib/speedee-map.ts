@@ -29,6 +29,8 @@ export interface SpeedeeConfig {
   referenceMaxLength: number;
   /** 'portal' = tell warehouse to print from ShipIt portal; 'summary' = gateway PDF. */
   eodMode: 'portal' | 'summary';
+  /** SpeeDee billing account number printed top-right on the manifest summary sheet. */
+  accountNumber: string;
   pollBudgetMs: number;
   pollBackoffMs: number[];
   mockMode: boolean;
@@ -71,6 +73,7 @@ export const DEFAULT_SPEEDEE_CONFIG: SpeedeeConfig = {
   trackingUrlTemplate: 'https://speedeedelivery.com/track-a-shipment/?barcodes={tracking}',
   referenceMaxLength: 30,               // CONFIRM actual limit
   eodMode: 'portal',
+  accountNumber: '033479',              // SpeeDee billing account (per SpeeDee, 2026-12-18)
   pollBudgetMs: 11_000,
   pollBackoffMs: [300, 500, 1000],
   mockMode: false,

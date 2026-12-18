@@ -653,7 +653,7 @@ async function handleEod(env: Env, cfg: SpeedeeConfig, body: any): Promise<Respo
     }
   }
 
-  const pdf = buildManifestPdf(closeDate, (results || []).length, pkgCount, rows);
+  const pdf = buildManifestPdf(closeDate, (results || []).length, pkgCount, rows, cfg.accountNumber);
   const resp = {
     encodedReport: pdf,
     isSuccessful: true,
@@ -665,12 +665,15 @@ async function handleEod(env: Env, cfg: SpeedeeConfig, body: any): Promise<Respo
 
 // Minimal hand-rolled PDF (Courier text rows) — keeps CPU tiny on the Workers
 // free plan; no dependencies. One or more pages of fixed-width rows.
-function buildManifestPdf(closeDate: string, orderCount: number, pkgCount: number, rows: string[][]): string {
+function buildManifestPdf(closeDate: string, orderCount: number, pkgCount: number, rows: string[][], accountNumber: string): string {
+  // Courier 9pt at x=36: 100 chars spans to x=576 (612 - 36), so padding the
+  // left text to (100 - right.length) right-aligns the right text at the margin.
+  const rightAlign = (left: string, right: string) => left.padEnd(100 - right.length) + right;
   const header = [
     // ASCII only below: btoa throws on any char > 0xFF (and Courier/Type1 in the
     // PDF text stream is byte-encoded), so no em dashes or smart quotes here.
-    `KSP Fulfillment - SpeeDee Manifest Summary Sheet`,
-    `Ship date: ${closeDate}    Orders: ${orderCount}    Packages: ${pkgCount}`,
+    rightAlign(`KSP Fulfillment - SpeeDee Manifest Summary Sheet`, `Account: ${accountNumber}`),
+    rightAlign(`Ship date: ${closeDate}    Orders: ${orderCount}    Packages: ${pkgCount}`, `Manifest date: ${closeDate}`),
     ``,
     `${'SpeeDee ID'.padEnd(12)}${'Tracking'.padEnd(24)}${'Reference'.padEnd(20)}Accessorials`,
     `${'-'.repeat(70)}`,
