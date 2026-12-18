@@ -80,10 +80,13 @@ live without a deploy.
 - **Void:** resolves orderId via externalReference → DB (identifier, tracking) →
   search; single-package void deletes that item when others remain; already-voided
   = idempotent success; carrier refusal (picked up) = failure with SpeeDee's message.
-- **EOD:** `eodMode=portal` (default) returns success + "print manifest from ShipIt
-  portal (Orders → Reports)". `eodMode=summary` returns a gateway-generated PDF
-  summary sheet (base64; order/package counts, per-package rows, driver+shipper
-  signature lines) — enable only after SpeeDee Integrations approves it.
+- **EOD:** `eodMode=portal` (code default) returns success + "print manifest from
+  ShipIt portal (Orders → Reports)". `eodMode=summary` returns a gateway-generated
+  PDF summary sheet (base64; account number + manifest date top right, order/package
+  counts, per-package rows, driver+shipper signature lines). SpeeDee approved the
+  summary sheet 2026-12-18 (condition: account 033479 + manifest date top right —
+  done); KV `speedee:config` now sets `eodMode=summary`. Account number comes from
+  config `accountNumber` (default 033479).
 - **Webhook:** `/carriers/speedee/webhook` accepts callbacks, marks voids in our DB,
   logs the rest. (Logiwa tracks its own custom-carrier shipments — nothing forwarded.)
 - **Mock mode** (config `mockMode`): `FAIL` / `400` / `TIMEOUT15` in shipmentOrderCode
